@@ -1,0 +1,9 @@
+{
+  "name": "gatekeeper-ux-grid",
+  "private": true,
+  "description": "Pinned browser tooling for the ux_grid tool. The tool cache installs it with npm ci: gatekeeper-tools install playwright",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.64.0"
+  }
+}

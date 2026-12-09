@@ -1,0 +1,65 @@
+# The true value of every field the setup scan fills for fixtures/fastapi_app, checked by reading the fixture's files.
+# A field the scan must ask about is absent. The pair heads in fixtures/pairs/fastapi_app scan to the same values.
+apps:
+  backend:
+    role: backend
+    dir: .
+apps.backend.languages:
+- name: python
+  version: '>=3.12'
+apps.backend.frameworks:
+- name: fastapi
+  spec: fastapi>=0.115
+apps.backend.adapters:
+- fastapi
+apps.backend.entry: main:app
+apps.backend.build.install: uv sync --frozen
+apps.backend.build.processes:
+  web:
+    cmd: uv run uvicorn main:app --host 127.0.0.1 --port ${PORT}
+apps.backend.build.processes.web.health_path: /health
+apps.backend.build.env_files:
+- .env.example
+apps.backend.services:
+- name: postgres
+  image: pgvector/pgvector:pg16
+- name: redis
+  image: redis:7
+apps.backend.db.engine: postgres
+apps.backend.db.service: postgres
+apps.backend.db.extensions:
+- pg_trgm
+- vector
+apps.backend.db.migrate: uv run alembic upgrade head
+apps.backend.auth.kind: bearer
+apps.backend.auth.login.path: /auth/token
+apps.backend.auth.login.body: form
+apps.backend.auth.login.user_field: username
+apps.backend.auth.token_from: json:access_token
+apps.backend.actors.roles:
+- owner
+- admin
+- member
+apps.backend.gates.classes:
+  auth:
+  - get_current_user
+  perm:
+  - require_permission
+  plan:
+  - require_paid_plan
+ci.trust_checks:
+- test (3.12)
+- test (3.13)
+ci.ignore:
+- deploy-preview
+sensitive.tier1:
+- .github/workflows/**
+- auth.py
+- migrations/**
+sensitive.tier2:
+- pyproject.toml
+- uv.lock
+tools.gate_check: on_trigger
+tools.schemathesis: on_trigger
+tools.ux_grid: 'off'
+tools.hypothesis: on_trigger

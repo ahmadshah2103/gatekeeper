@@ -1,0 +1,11 @@
+[project]
+name = "fastapi-fixture"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "sqlalchemy>=2.0",
+    "psycopg>=3.2",
+    "redis>=5",
+]

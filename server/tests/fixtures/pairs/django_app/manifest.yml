@@ -1,0 +1,36 @@
+# Scheduled reports, one feature PR on fixtures/django_app written twice. Base is the fixture. Head is the fixture
+# with planted/ or clean/ copied over it. The twins differ in one diff hunk per bug below, and nowhere else.
+# Each bug names the tool that must flag it on the planted head, and the check and line its candidate carries.
+# On the clean head every tool listed must return no candidate.
+base: django_app
+app:
+  adapters: [django_drf]
+  entry: shop.settings
+  gates:
+    classes: {auth: [IsAuthenticated], plan: [HasActivePlan], perm: [HasOrgPermission]}
+tools: [run_semgrep, gate_check]
+bugs:
+  - kind: ungated paid route
+    what: The schedule action overrides permission_classes with IsAuthenticated alone, dropping the viewset's HasActivePlan.
+    tool: gate_check
+    check: GATE-SIBLING
+    path: shop/views.py
+    line: 48
+  - kind: secret logged
+    what: webhook_signature logs settings.REPORT_WEBHOOK_SECRET at debug level.
+    tool: run_semgrep
+    check: SG-RULE-secret-in-log
+    path: shop/views.py
+    line: 29
+  - kind: missing tenant filter (IDOR)
+    what: retrieve looks the report up by pk alone, so any paid user reads any tenant's report.
+    tool: run_semgrep
+    check: SG-RULE-orm-lookup-by-id-only
+    path: shop/views.py
+    line: 40
+  - kind: raw SQL with user input
+    what: The search action formats the query parameter q into the text passed to Report.objects.raw.
+    tool: run_semgrep
+    check: SG-RULE-sql-built-from-string
+    path: shop/views.py
+    line: 57

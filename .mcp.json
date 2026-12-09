@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gatekeeper-tools": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "--frozen", "--project", "${CLAUDE_PLUGIN_ROOT}/server", "gatekeeper-tools", "serve"]
+    }
+  }
+}

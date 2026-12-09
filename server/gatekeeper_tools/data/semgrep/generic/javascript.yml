@@ -1,0 +1,38 @@
+# Generic layer: shapes that are risky in any JavaScript or TypeScript app. Hits are candidates for the owning helper to triage.
+rules:
+  - id: js-sql-built-from-string
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: This SQL text is built by interpolation, so a value a caller controls becomes SQL. Use a tagged template that binds values ($queryRaw`...`, sql`...`) or pass them as parameters.
+    metadata: {category: security, kind: vulnerability}
+    pattern-either:
+      - pattern: $DB.$queryRawUnsafe(`...${$X}...`, ...)
+      - pattern: $DB.$executeRawUnsafe(`...${$X}...`, ...)
+      - pattern: $DB.$queryRawUnsafe("..." + $X, ...)
+      - pattern: $DB.$executeRawUnsafe("..." + $X, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.$EXEC(`...${$X}...`, ...)
+              - pattern: $DB.$EXEC("..." + $X, ...)
+          - metavariable-regex:
+              metavariable: $EXEC
+              regex: ^(query|execute|raw|unsafe)$
+  - id: js-secret-in-log
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: A value named like a secret goes to the console, where anyone who reads the logs can use it. Log that it exists, not its value.
+    metadata: {category: security, kind: vulnerability}
+    patterns:
+      - pattern-either:
+          - pattern: console.$LEVEL(..., $ARG, ...)
+          - patterns:
+              - pattern: $LOG.$LEVEL(..., $ARG, ...)
+              - metavariable-regex:
+                  metavariable: $LOG
+                  regex: (?i)^(\w*log(ger)?)$
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: ^(debug|info|log|warn|error|trace)$
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: (?i)^(?![`"'])[\w.$\[\]"']*(secret|passw(or)?d|api_?key|private_?key|access_?token|auth_?token|refresh_?token|credential)[\w.$\[\]"']*$

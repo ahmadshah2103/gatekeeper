@@ -1,0 +1,7 @@
+# The machine file: one per person, never committed. Paths to this person's clones only, never secret values.
+# Profiles live beside it (external_profiles), in kestrel/<owner>__<repo>/, so nothing is written into the repos.
+repos:
+  kestrel-labs/kestrel-api: /home/you/code/kestrel-api
+  kestrel-labs/kestrel-web: /home/you/code/kestrel-web
+postgres: services-container
+external_profiles: true

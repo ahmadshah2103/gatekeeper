@@ -1,0 +1,27 @@
+name: ci
+on: [pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+      redis:
+        image: redis:7
+    steps:
+      - uses: actions/checkout@v4
+      - run: uv sync --frozen
+      - run: |
+          uv run alembic upgrade head
+          uv run pytest -q
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uvx ruff check .
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh

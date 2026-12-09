@@ -1,0 +1,26 @@
+# Contract fixture for route adapters: a paid route with a plan gate, and a planted paid route without one.
+routes:
+  - method: GET
+    path: /api/reports
+    deps: [session, paid_plan]
+    file: handlers.py
+    line: 1
+    end_line: 2
+  - method: POST
+    path: /api/reports/export
+    deps: [session]
+  - method: DELETE
+    path: /api/members/{member_id}
+    deps: [session, org_permission]
+  - method: GET
+    path: /health
+  - method: POST
+    path: /api/reports/schedule
+    deps: [session, paid_plan]
+    file: handlers.py
+    line: 5
+    end_line: 7
+ux_routes:
+  - path: /
+  - path: /projects/{project_id}
+    file: handlers.py

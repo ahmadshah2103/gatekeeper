@@ -1,0 +1,27 @@
+# Severity profiles (design plan §8.4). Code never branches on a profile name: it reads these sets.
+# blocking:              blocks the verdict unless fixed on the head or accepted with a ticket
+# core_purpose_blocking: blocks like `blocking` when the finding breaks the PR's core purpose
+# hard_block:            blocks even with a ticket
+# minor:                 collapsed under "Minor" in a drafted review
+# posted:                labels that appear in a posted review (`all` or a list); the rest stay internal
+# issue_types:           findings must carry an `issue_type`
+rank_order: [P0, U1, P1, U2, P2, U3, P3, P4]
+profiles:
+  v2:
+    code: [P0, P1, P2, P3]
+    ux: [U1, U2, U3]
+    blocking: [P0, U1, P1, U2]
+    core_purpose_blocking: [P2]
+    hard_block: [P0, U1]
+    minor: [U3, P3]
+    posted: all
+    issue_types: false
+  v1:
+    code: [P0, P1, P2, P3, P4]
+    ux: [U1, U2, U3]
+    blocking: [P0, U1, P1, U2]
+    core_purpose_blocking: [P2]
+    hard_block: [P0, U1]
+    minor: [U3, P3, P4]
+    posted: [P0, P1, P2, P3, U1, U2, U3]
+    issue_types: true

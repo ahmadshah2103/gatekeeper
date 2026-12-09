@@ -1,0 +1,26 @@
+# A sample corpus manifest for the kestrel example workspace. The SHAs are made up, so it parses but does not run.
+# Run a real one with: gatekeeper-tools corpus run <manifest> [--out score.json]
+version: 1
+workspace: kestrel
+severity_profile: v2
+# Where the pinned commits are fetched from; {slug} is owner/repo. Omit to use GATEKEEPER_GIT_REMOTE or GitHub.
+git_remote: /srv/corpus/{slug}.git
+# The review. {run} is the run the runner created; the command must leave it graded (record, merge, verdict).
+reviewer: [claude, -p, "Review gatekeeper run {run} in workspace {workspace}. Stop after the verdict. Do not post."]
+runs: 3            # each case is replayed this many times
+must_find_in: 2    # each must-find, the verdicts and the time limit must hold in this many runs
+time_factor: 1.5   # a run may take up to this multiple of the case's recorded minutes
+cases:
+  - id: paid-route-open
+    note: the free tenant reaches a paid handler; the frontend PR is ready only with the backend one
+    minutes: 90
+    prs:
+      - {repo: kestrel-labs/kestrel-api, number: 41, base_ref: develop, verdict: changes,
+         base_sha: "1111111111111111111111111111111111111111", head_sha: "2222222222222222222222222222222222222222"}
+      - {repo: kestrel-labs/kestrel-web, number: 57, base_ref: develop, verdict: ready,
+         base_sha: "3333333333333333333333333333333333333333", head_sha: "4444444444444444444444444444444444444444"}
+    must_find:
+      - {name: free actor reaches the export handler, repo: kestrel-labs/kestrel-api, checks: [GATE01, SEC05], severity: P1}
+    must_not:
+      - {name: invented P0, max_severity: P1}
+      - {name: frontend graded above U2 on its own, repo: kestrel-labs/kestrel-web, max_severity: U2}

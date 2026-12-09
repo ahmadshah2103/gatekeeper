@@ -1,0 +1,71 @@
+version: 1
+workspace: acme
+repo: acme/api
+name: api
+pairs_with:
+  - repo: acme/web
+    link: branch name contains the ticket id
+base_branch:
+  default: main
+apps:
+  backend:
+    role: backend
+    adapters: [django_drf]
+    build:
+      install: uv sync --frozen
+      processes:
+        web:
+          cmd: uv run python manage.py runserver 0.0.0.0:${PORT}
+          health_path: /healthz
+        worker:
+          cmd: uv run celery -A acme worker
+      env:
+        DATABASE_NAME: ${RUN_DB}
+    db:
+      extensions: [pg_trgm]
+      migrate: uv run python manage.py migrate
+      seed:
+        strategy: command
+        command: uv run python manage.py seed_demo --actors .gatekeeper/profile/seed/actors.yml
+      probes:
+        - name: free_org_has_no_plan
+          sql_file: .gatekeeper/profile/probes/free_org.sql
+          expect: "0"
+    services:
+      - name: postgres
+        image: postgres:17
+      - name: redis
+        image: redis:7
+    auth:
+      kind: session_cookie
+      login:
+        path: /api/auth/login
+        body: json
+    actors:
+      roles:
+        owner: {login: owner@acme.test}
+        admin: {login: admin@acme.test}
+        member: {login: member@acme.test}
+        viewer: {login: viewer@acme.test}
+        suspended: {login: suspended@acme.test, expect: {any: 403}}
+        free-owner: {login: free-owner@acme.test, expect: {control: 402}}
+        other-owner: {login: other-owner@acme.test}
+      free_actor: free-owner
+      other_tenant: other-owner
+    gates:
+      classes:
+        auth: [IsAuthenticated]
+        plan: [HasActivePlan]
+        perm: [HasOrgPermission]
+        staff: [IsStaff]
+      control:
+        path: /api/projects/
+        free_actor_status: 402
+    scratch:
+      env_set: {PLAN_GATES_ENABLED: "true"}
+      env_blank: [OPENAI_API_KEY]
+ci:
+  trust_checks: ["test (3.12)", lint]
+  ignore: [deploy-preview]
+sensitive_file: .gatekeeper/profile/sensitive-files.yml
+severity_profile: v2

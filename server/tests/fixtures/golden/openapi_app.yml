@@ -1,0 +1,20 @@
+# The true value of every field the setup scan fills for fixtures/openapi_app, checked by reading the fixture's files.
+# A field the scan must ask about is absent. The pair heads in fixtures/pairs/openapi_app scan to the same values.
+apps:
+  backend:
+    role: backend
+    dir: .
+apps.backend.adapters:
+- openapi_only
+apps.backend.entry: openapi.yaml
+apps.backend.gates.classes:
+  auth:
+  - oauth
+  - session
+  perm:
+  - members:write
+  plan:
+  - paid_plan
+tools.gate_check: on_trigger
+tools.schemathesis: on_trigger
+tools.ux_grid: 'off'

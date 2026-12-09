@@ -1,0 +1,23 @@
+# Scheduled reports, one feature PR on fixtures/manual_app written twice. Base is the fixture. Head is the fixture
+# with planted/ or clean/ copied over it. The twins differ in one diff hunk per bug below, and nowhere else.
+# The gate bug is in routes.yml, the person's list of each route's deps. The gate check points at the handler it names.
+base: manual_app
+app:
+  adapters: [manual]
+  entry: routes.yml
+  gates:
+    classes: {auth: [session], plan: [paid_plan], perm: [org_permission]}
+tools: [run_semgrep, gate_check]
+bugs:
+  - kind: ungated paid route
+    what: routes.yml lists POST /api/reports/schedule with the session dep only, while GET /api/reports carries paid_plan.
+    tool: gate_check
+    check: GATE-SIBLING
+    path: handlers.py
+    line: 5
+  - kind: secret logged
+    what: schedule() prints the webhook secret it signs with.
+    tool: run_semgrep
+    check: SG-RULE-secret-in-log
+    path: handlers.py
+    line: 6

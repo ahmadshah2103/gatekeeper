@@ -1,0 +1,33 @@
+version: 1
+workspace: acme
+repo: acme/web
+name: web
+pairs_with:
+  - repo: acme/api
+base_branch:
+  default: main
+apps:
+  frontend:
+    role: frontend
+    adapters: [manual]
+    build:
+      install: pnpm install --frozen-lockfile
+      prebuild: [pnpm run generate:icons]
+      build: pnpm build
+      processes:
+        web:
+          cmd: pnpm preview --port ${PORT}
+          health_path: /
+      env:
+        VITE_API_ORIGIN: ${URL:api}
+    ux:
+      design_system: Acme UI
+      rules_file: .gatekeeper/profile/ux-rules.md
+      tokens: [tailwind.config.ts]
+      reference_apps: [Linear, Notion, GitHub]
+      viewports: [320, 375, 720, 1440]
+      dark_mode: true
+      routes_file: .gatekeeper/profile/ux-routes.yml
+tools:
+  ux_grid: always
+  bombadil: "off"

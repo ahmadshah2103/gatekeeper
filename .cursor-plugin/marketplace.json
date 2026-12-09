@@ -1,0 +1,16 @@
+{
+  "name": "gatekeeper",
+  "owner": {
+    "name": "Ahmad Shah"
+  },
+  "metadata": {
+    "description": "Marketplace for the gatekeeper PR-review plugin."
+  },
+  "plugins": [
+    {
+      "name": "gatekeeper",
+      "source": ".",
+      "description": "Proof-based PR review for Claude Code and Cursor."
+    }
+  ]
+}

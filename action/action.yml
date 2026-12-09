@@ -1,0 +1,137 @@
+name: gatekeeper review (CI mode)
+description: >-
+  Reviews one pull request with the gatekeeper tool server in container mode. Writes the briefing and draft reviews to
+  the job summary and to an artifact. It never posts a review; a person posts from their own machine with /gatekeeper-post.
+author: Ahmad Shah
+
+inputs:
+  workspace:
+    description: The gatekeeper workspace name, as in the repo's .gatekeeper/config.yml.
+    required: true
+  anthropic-api-key:
+    description: The key Claude Code runs the review with.
+    required: true
+  github-token:
+    description: Read-only token for PR, checks and clone reads. Give the job read permissions only.
+    default: ${{ github.token }}
+  repo:
+    description: owner/name of the PR's repo.
+    default: ${{ github.repository }}
+  pr:
+    description: The PR number.
+    default: ${{ github.event.pull_request.number }}
+  checkout:
+    description: Path of the repo's checkout on the runner. It is mounted at /work.
+    default: ${{ github.workspace }}
+  machine-file:
+    description: >-
+      Optional machine file, relative to the checkout, for paired repos or env files. Its paths must be paths inside
+      the container. Default maps `repo` to /work.
+    default: ""
+  image:
+    description: A gatekeeper:ci image you built and host yourself. Empty builds it from this action's repo.
+    default: ""
+  claude-args:
+    description: Extra flags for `claude -p`. Empty means `--permission-mode bypassPermissions` in the throwaway container.
+    default: ""
+  prompt:
+    description: Text added to the review prompt.
+    default: ""
+  artifact-name:
+    description: Name of the uploaded artifact.
+    default: gatekeeper-pr-${{ github.event.pull_request.number }}
+
+outputs:
+  artifact-name:
+    description: The uploaded artifact's name.
+    value: ${{ inputs.artifact-name }}
+  artifact-id:
+    description: The uploaded artifact's ID.
+    value: ${{ steps.upload.outputs.artifact-id }}
+  out-dir:
+    description: The folder on the runner that holds one subfolder per run.
+    value: ${{ steps.review.outputs.out-dir }}
+  runs:
+    description: Space-separated IDs of the runs the review made.
+    value: ${{ steps.review.outputs.runs }}
+
+runs:
+  using: composite
+  steps:
+    - name: Image
+      id: image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        if [ -z "$IMAGE" ]; then
+          IMAGE=gatekeeper:ci
+          docker build --target ci -t "$IMAGE" "$GITHUB_ACTION_PATH/.."
+        fi
+        echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+    - name: Review
+      id: review
+      shell: bash
+      env:
+        IMAGE: ${{ steps.image.outputs.image }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        GK_WORKSPACE: ${{ inputs.workspace }}
+        GK_REPO: ${{ inputs.repo }}
+        GK_PR: ${{ inputs.pr }}
+        GK_MACHINE_FILE: ${{ inputs.machine-file }}
+        GK_CLAUDE_ARGS: ${{ inputs.claude-args }}
+        GK_PROMPT: ${{ inputs.prompt }}
+        CHECKOUT: ${{ inputs.checkout }}
+      run: |
+        out="$RUNNER_TEMP/gatekeeper-ci"
+        mkdir -p "$out"
+        status=0
+        # Host network: the server reaches the run's service containers on 127.0.0.1.
+        # The Docker socket: the server starts those containers beside its own.
+        docker run --rm --init --network host \
+          --group-add "$(stat -c %g /var/run/docker.sock)" \
+          -v /var/run/docker.sock:/var/run/docker.sock \
+          -v "$CHECKOUT:/work" -v "$out:/out" \
+          -e ANTHROPIC_API_KEY -e GH_TOKEN -e GK_WORKSPACE -e GK_REPO -e GK_PR -e GK_MACHINE_FILE -e GK_CLAUDE_ARGS -e GK_PROMPT \
+          -e GITHUB_REPOSITORY -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_SERVER_URL \
+          "$IMAGE" gatekeeper-ci || status=$?
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        echo "out-dir=$out" >> "$GITHUB_OUTPUT"
+        echo "runs=$(cd "$out" && ls -d */ 2>/dev/null | tr -d / | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+
+    - name: Summary
+      if: always()
+      shell: bash
+      env:
+        OUT: ${{ steps.review.outputs.out-dir }}
+      run: |
+        {
+          echo "# gatekeeper (CI mode, nothing posted)"
+          found=0
+          for run in "$OUT"/*/; do
+            [ -f "$run/manifest.json" ] || continue
+            found=1
+            echo; echo "## Run $(basename "$run")"
+            [ -f "$run/briefing.md" ] && { echo; cat "$run/briefing.md"; }
+            for d in "$run"/drafts/*.md; do [ -f "$d" ] && { echo; cat "$d"; }; done
+          done
+          [ "$found" = 1 ] || echo "No run reached the artifact. See agent.log in the artifact."
+          echo; echo "To post: download the artifact, then run \`/gatekeeper-post <folder>\` in Claude Code or Cursor."
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload
+      id: upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.review.outputs.out-dir }}
+        if-no-files-found: warn
+
+    - name: Result
+      shell: bash
+      env:
+        STATUS: ${{ steps.review.outputs.status }}
+      run: exit "${STATUS:-1}"

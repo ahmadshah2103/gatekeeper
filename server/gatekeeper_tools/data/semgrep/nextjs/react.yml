@@ -1,0 +1,23 @@
+# Adapter layer for Next.js apps: React rendering and the Prisma client most of them query through.
+rules:
+  - id: react-html-sink
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: dangerouslySetInnerHTML renders this value as HTML, so any markup a user stored in it runs in other users' browsers. Render it as text, or sanitize it first (DOMPurify.sanitize).
+    metadata: {category: security, kind: vulnerability}
+    patterns:
+      - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}} />'
+      - pattern-not: '<$EL dangerouslySetInnerHTML={{__html: $S.sanitize(...)}} />'
+      - pattern-not: '<$EL dangerouslySetInnerHTML={{__html: "..."}} />'
+  - id: prisma-lookup-by-id-only
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: This query picks a row by its id alone. When the id comes from the request, any signed-in user can read another tenant's row by trying ids. Add the caller's tenant to the where clause (findFirst with both).
+    metadata: {category: security, kind: control_gap}
+    patterns:
+      - pattern: '$DB.$MODEL.$OP({where: {id: $ID}, ...})'
+      # Object patterns match a subset of keys, so a where clause with any second key is scoped by it.
+      - pattern-not: '$DB.$MODEL.$OP({where: {id: $ID, $KEY: $VALUE}, ...})'
+      - metavariable-regex:
+          metavariable: $OP
+          regex: ^(findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|update|delete|upsert)$

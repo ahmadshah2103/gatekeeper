@@ -1,0 +1,41 @@
+# The true value of every field the setup scan fills for fixtures/nextjs_app, checked by reading the fixture's files.
+# A field the scan must ask about is absent. The pair heads in fixtures/pairs/nextjs_app scan to the same values.
+apps:
+  frontend:
+    role: frontend
+    dir: .
+apps.frontend.languages:
+- name: typescript
+  node: null
+apps.frontend.frameworks:
+- name: next
+  spec: next 15.1.0
+apps.frontend.adapters:
+- nextjs
+apps.frontend.build.install: pnpm install --frozen-lockfile
+apps.frontend.build.build: pnpm build
+apps.frontend.build.processes:
+  web:
+    cmd: pnpm start
+apps.frontend.auth.kind: session_cookie
+apps.frontend.gates.classes:
+  auth:
+  - auth
+  perm:
+  - withPermission
+  plan:
+  - requirePaidPlan
+sensitive.tier2:
+- package.json
+- pnpm-lock.yaml
+apps.frontend.ux.tokens:
+- app/globals.css
+- tailwind.config.ts
+apps.frontend.ux.component_library:
+- shadcn/ui
+apps.frontend.ux.dark_mode: true
+apps.frontend.ux.a11y_lint: eslint-plugin-jsx-a11y
+tools.gate_check: on_trigger
+tools.schemathesis: 'off'
+tools.ux_grid: always
+tools.hypothesis: on_trigger

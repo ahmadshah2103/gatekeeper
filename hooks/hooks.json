@@ -1,0 +1,11 @@
+{
+  "description": "Gatekeeper guard: GitHub writes only through post_review, no commits or pushes in run worktrees, no env-file reads, no DROP DATABASE outside a run, and reviewer agents write only in their run folder.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10}]
+      }
+    ]
+  }
+}

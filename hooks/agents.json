@@ -1,0 +1,11 @@
+{
+  "gk-code": "run",
+  "gk-ux": "proofs",
+  "gk-security": "proofs",
+  "gk-replay": "proofs",
+  "gk-stress": "run",
+  "gk-architecture": "proofs",
+  "gk-architecture-lite": "proofs",
+  "gk-g10": "proofs",
+  "gk-tla": "proofs"
+}

@@ -1,0 +1,50 @@
+# Contract fixture for route adapters: a paid route with a plan scope, and a planted paid route without one.
+openapi: 3.1.0
+info:
+  title: Fixture
+  version: "1"
+security:
+  - session: []
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sid
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: /oauth/token
+          scopes:
+            paid_plan: Spend paid quota
+            members:write: Manage members
+paths:
+  /api/reports:
+    get:
+      operationId: listReports
+      security:
+        - session: []
+          oauth: [paid_plan]
+  /api/reports/export:
+    post:
+      operationId: exportReports
+      description: Planted. Spends the same paid quota as listReports but inherits only the session requirement.
+  /api/reports/schedule:
+    post:
+      operationId: scheduleReport
+      security:
+        - session: []
+          oauth: [paid_plan]
+  /api/members/{member_id}:
+    parameters:
+      - name: member_id
+        in: path
+        required: true
+        schema: { type: integer }
+    delete:
+      operationId: removeMember
+      security: [{ session: [], oauth: ["members:write"] }]
+  /health:
+    get:
+      security: []

@@ -1,0 +1,87 @@
+# Generic layer: shapes that are risky in any Python app. Hits are candidates for the owning helper to triage.
+rules:
+  - id: shell-command
+    languages: [python]
+    severity: WARNING
+    message: This command runs through a shell, so any part a caller controls becomes shell syntax. Pass an argument list instead.
+    metadata: {category: security, kind: vulnerability}
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+  - id: yaml-unsafe-load
+    languages: [python]
+    severity: WARNING
+    message: yaml.load without a safe loader can build arbitrary Python objects from its input. Use yaml.safe_load.
+    metadata: {category: security, kind: vulnerability}
+    patterns:
+      - pattern: yaml.load(...)
+      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+      - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)
+  - id: tls-verify-off
+    languages: [python]
+    severity: WARNING
+    message: This request turns TLS certificate checks off, so anyone on the path can read or change it.
+    metadata: {category: security, kind: insecure_default}
+    pattern: $X.$M(..., verify=False, ...)
+  - id: dynamic-eval
+    languages: [python]
+    severity: WARNING
+    message: eval or exec runs a string as code. If any part of it comes from input, that input runs.
+    metadata: {category: security, kind: vulnerability}
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: sql-built-from-string
+    languages: [python]
+    severity: WARNING
+    message: This SQL text is built with string formatting, so a value a caller controls becomes SQL. Pass values as bound parameters.
+    metadata: {category: security, kind: vulnerability}
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.$EXEC(f"...", ...)
+              - pattern: $DB.$EXEC("..." % $X, ...)
+              - pattern: $DB.$EXEC("...".format(...), ...)
+              - pattern: $DB.$EXEC("..." + $X, ...)
+              - patterns:
+                  - pattern-inside: |
+                      $SQL = f"..."
+                      ...
+                  - pattern: $DB.$EXEC($SQL, ...)
+          - metavariable-regex:
+              metavariable: $EXEC
+              regex: ^(execute|executemany|executescript|fetch|fetchrow|fetchval|query|raw)$
+      - pattern: text(f"...", ...)
+  - id: sql-lookup-by-id-only
+    languages: [python]
+    severity: WARNING
+    message: This query picks a row by its id alone. When the id comes from the request, any signed-in user can read another tenant's row by trying ids. Filter by the caller's tenant in the same WHERE clause.
+    metadata: {category: security, kind: control_gap}
+    patterns:
+      - pattern: $DB.$EXEC("$SQL", ...)
+      - metavariable-regex:
+          metavariable: $EXEC
+          regex: ^(execute|fetch|fetchrow|fetchval|query|raw)$
+      - metavariable-regex:
+          metavariable: $SQL
+          regex: (?is)^\s*(select|update|delete)\b.*\bwhere\s+(\w+\.)?"?(id|pk)"?\s*=\s*(%s|\?|:\w+|\$\d+)\s*(limit\s+\d+\s*)?;?\s*$
+  - id: secret-in-log
+    languages: [python]
+    severity: WARNING
+    message: A value named like a secret goes to a log or stdout, where anyone who reads the logs can use it. Log that it exists, not its value.
+    metadata: {category: security, kind: vulnerability}
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: $LOG.$LEVEL(..., $ARG, ...)
+              - metavariable-regex:
+                  metavariable: $LOG
+                  regex: (?i)^(\w*log(ger)?|logging)$
+              - metavariable-regex:
+                  metavariable: $LEVEL
+                  regex: ^(debug|info|warning|warn|error|exception|critical|log)$
+          - pattern: print(..., $ARG, ...)
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: (?i)^(?!f?["'])[\w.\[\]"']*(secret|passw(or)?d|api_?key|private_?key|access_?token|auth_?token|refresh_?token|credential)[\w.\[\]"']*$

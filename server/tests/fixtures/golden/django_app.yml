@@ -1,0 +1,50 @@
+# The true value of every field the setup scan fills for fixtures/django_app, checked by reading the fixture's files.
+# A field the scan must ask about is absent. The pair heads in fixtures/pairs/django_app scan to the same values.
+apps:
+  backend:
+    role: backend
+    dir: .
+apps.backend.languages:
+- name: python
+  version: null
+apps.backend.frameworks:
+- name: django
+  spec: django>=5.1
+apps.backend.adapters:
+- django_drf
+apps.backend.entry: shop.settings
+apps.backend.build.install: pip install -r requirements.txt
+apps.backend.build.processes:
+  web:
+    cmd: python manage.py runserver 127.0.0.1:${PORT}
+apps.backend.build.processes.web.health_path: /health/
+apps.backend.services:
+- name: db
+  image: postgis/postgis:16-3.4
+- name: cache
+  image: redis:7-alpine
+apps.backend.db.engine: postgres
+apps.backend.db.service: db
+apps.backend.db.extensions:
+- pg_trgm
+apps.backend.db.migrate: python manage.py migrate
+apps.backend.auth.kind: session_cookie
+apps.backend.actors.roles:
+- owner
+- billing
+- viewer
+apps.backend.gates.classes:
+  auth:
+  - IsAuthenticated
+  perm:
+  - HasOrgPermission
+  plan:
+  - HasActivePlan
+sensitive.tier1:
+- docker-compose.yml
+- shop/migrations/**
+sensitive.tier2:
+- requirements.txt
+tools.gate_check: on_trigger
+tools.ux_grid: 'off'
+tools.hypothesis: on_trigger

@@ -1,0 +1,67 @@
+# One source for every reviewer agent. Run `uv run --project server python scripts/gen_agents.py`
+# to write agents/ (Claude Code), cursor/agents/ (Cursor) and hooks/agents.json. Never edit the generated files.
+
+tiers:
+  # Model per tier and app. `inherit` uses the person's own model choice.
+  strong: {claude: inherit, cursor: inherit}
+  cheap: {claude: sonnet, cursor: inherit}
+
+# writes: where an agent may write files. `proofs` is the run's proofs/ folder; `run` is the whole run folder, which also
+# holds the head worktrees the code and stress helpers copy scratch tests into. hooks/guard.py enforces it in Claude Code,
+# which hands hooks the agent's name. Cursor's hooks do not say which agent made a call, so there the skills carry it.
+
+agents:
+  - name: gk-code
+    description: Gatekeeper code reviewer. Reads the diff, runs tests on the run's build, and records code findings with proof.
+    tier: strong
+    effort: high
+    writes: run
+    skill: gatekeeper-code
+  - name: gk-ux
+    description: Gatekeeper UX reviewer. Captures the screenshot grid on the run's front end and records UX findings with head-SHA screenshots.
+    tier: strong
+    effort: high
+    writes: proofs
+    skill: gatekeeper-ux
+  - name: gk-security
+    description: Gatekeeper security reviewer. Builds the permission matrix and replays exploits only through the run's own tools.
+    tier: strong
+    effort: high
+    writes: proofs
+    skill: gatekeeper-security
+  - name: gk-replay
+    description: Gatekeeper replay checker. Independently reproduces one P0 or P1 candidate on the run's build.
+    tier: strong
+    effort: high
+    writes: proofs
+    skill: gatekeeper-security
+  - name: gk-stress
+    description: Gatekeeper stress tester. Writes property and load tests against scratch servers only.
+    tier: strong
+    effort: high
+    writes: run
+    skill: gatekeeper-stress-tests
+  - name: gk-architecture
+    description: Gatekeeper architecture reviewer for diffs with a migration, a new endpoint, or a new dependency.
+    tier: strong
+    effort: high
+    writes: proofs
+    skill: gatekeeper-architecture
+  - name: gk-architecture-lite
+    description: Gatekeeper architecture reviewer for small diffs with no migration, endpoint, or dependency change.
+    tier: cheap
+    effort: medium
+    writes: proofs
+    skill: gatekeeper-architecture
+  - name: gk-g10
+    description: Gatekeeper number checker. Asks how each number in the PR could lie, without seeing the PR's own claim.
+    tier: strong
+    effort: high
+    writes: proofs
+    skill: gatekeeper-g10
+  - name: gk-tla
+    description: Gatekeeper TLA+ modeller. Models one state machine from the diff and model-checks the PR's claims.
+    tier: strong
+    effort: high
+    writes: proofs
+    skill: gatekeeper-tla

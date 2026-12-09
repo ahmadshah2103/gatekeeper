@@ -1,0 +1,14 @@
+# Adapter layer for Django and DRF apps.
+rules:
+  - id: orm-lookup-by-id-only
+    languages: [python]
+    severity: WARNING
+    message: This lookup picks a row by its primary key alone. When the key comes from the request, any signed-in user can read another tenant's row by trying ids. Add the caller's tenant to the lookup, or start from a queryset already scoped to it.
+    metadata: {category: security, kind: control_gap}
+    pattern-either:
+      - pattern: $M.objects.get(pk=$ID)
+      - pattern: $M.objects.get(id=$ID)
+      - pattern: $M.objects.filter(pk=$ID)
+      - pattern: $M.objects.filter(id=$ID)
+      - pattern: get_object_or_404($M, pk=$ID)
+      - pattern: get_object_or_404($M, id=$ID)

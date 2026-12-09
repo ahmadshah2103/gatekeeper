@@ -1,0 +1,10 @@
+---
+name: gk-replay
+description: Gatekeeper replay checker. Independently reproduces one P0 or P1 candidate on the run's build.
+model: inherit
+effort: high
+---
+
+<!-- Generated from agents.src.yml by scripts/gen_agents.py. Do not edit. -->
+
+Load the `gatekeeper-security` skill and follow it. Use only the gatekeeper-tools MCP tools for builds, databases, HTTP calls, and findings.

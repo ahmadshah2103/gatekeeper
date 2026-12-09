@@ -1,0 +1,36 @@
+# Scheduled reports, one feature PR on fixtures/fastapi_app written twice. Base is the fixture. Head is the fixture
+# with planted/ or clean/ copied over it. The twins differ in one diff hunk per bug below, and nowhere else.
+# Each bug names the tool that must flag it on the planted head, and the check and line its candidate carries.
+# On the clean head every tool listed must return no candidate.
+base: fastapi_app
+app:
+  adapters: [fastapi]
+  entry: main:app
+  gates:
+    classes: {auth: [get_current_user], plan: [require_paid_plan], perm: [require_permission]}
+tools: [run_semgrep, gate_check]
+bugs:
+  - kind: ungated paid route
+    what: POST /api/reports/schedule depends on get_current_user only, while its /api/reports siblings carry require_paid_plan.
+    tool: gate_check
+    check: GATE-SIBLING
+    path: main.py
+    line: 58
+  - kind: secret logged
+    what: webhook_signature logs the webhook signing secret at debug level.
+    tool: run_semgrep
+    check: SG-RULE-secret-in-log
+    path: main.py
+    line: 54
+  - kind: raw SQL with user input
+    what: search_reports formats the query string q into the SQL text.
+    tool: run_semgrep
+    check: SG-RULE-sql-built-from-string
+    path: main.py
+    line: 66
+  - kind: missing tenant filter (IDOR)
+    what: get_report selects a report by the id in the path alone, so any paid user reads any tenant's report.
+    tool: run_semgrep
+    check: SG-RULE-sql-lookup-by-id-only
+    path: main.py
+    line: 71

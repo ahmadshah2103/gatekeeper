@@ -1,0 +1,10 @@
+# Adapter layer for FastAPI apps.
+rules:
+  - id: exception-text-in-response
+    languages: [python]
+    severity: WARNING
+    message: The response carries an exception's text, which can show internal names, queries or secrets. Log it and return a fixed message.
+    metadata: {category: security, kind: insecure_default}
+    pattern-either:
+      - pattern: raise HTTPException(..., detail=str($E), ...)
+      - pattern: raise HTTPException(..., detail=f"...{$E}...", ...)

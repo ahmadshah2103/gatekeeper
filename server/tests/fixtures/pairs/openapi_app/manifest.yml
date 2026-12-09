@@ -1,0 +1,17 @@
+# Scheduled reports, one feature PR on fixtures/openapi_app written twice. Base is the fixture. Head is the fixture
+# with planted/ or clean/ copied over it. The twins differ in one diff hunk per bug below, and nowhere else.
+# The app is a spec with no code, so Semgrep has nothing to read and only the gate check runs.
+base: openapi_app
+app:
+  adapters: [openapi_only]
+  entry: openapi.yaml
+  gates:
+    classes: {auth: [session], plan: [paid_plan], perm: ["members:write"]}
+tools: [gate_check]
+bugs:
+  - kind: ungated paid route
+    what: scheduleReport declares no security of its own, so it inherits the session requirement without the paid_plan scope.
+    tool: gate_check
+    check: GATE-SIBLING
+    path: openapi.yaml
+    line: 34

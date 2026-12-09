@@ -1,0 +1,39 @@
+version: 1
+workspace: kestrel
+repo: kestrel-labs/kestrel-web
+name: web
+pairs_with:
+  - repo: kestrel-labs/kestrel-api
+base_branch:
+  default: develop
+apps:
+  web:
+    role: frontend
+    dir: apps/web
+    adapters: [nextjs]
+    build:
+      install: pnpm install --frozen-lockfile --ignore-scripts
+      prebuild: [pnpm run codegen:api]
+      build: pnpm build
+      processes:
+        web:
+          cmd: pnpm exec next start --port ${PORT}
+          health_path: /
+      env_files: [apps/web/.env.example]
+      fill_empty: true
+      env:
+        API_ORIGIN: ${URL:api}
+        AUTH_SECRET: ${RUN_SECRET}
+        NEXT_PUBLIC_SITE_URL: ${URL:web}
+        NEXT_TELEMETRY_DISABLED: "1"
+    ux:
+      design_system: Kestrel UI
+      tokens: [packages/ui/tokens.css]
+      reference_apps: [Linear, Notion, GitHub]
+      viewports: [320, 375, 720, 1440, 2560]
+      dark_mode: true
+tools:
+  ux_grid: always
+  bombadil: always
+severity_profile: v2
+tracker: github-issues

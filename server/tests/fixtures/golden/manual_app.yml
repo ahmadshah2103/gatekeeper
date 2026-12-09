@@ -1,0 +1,3 @@
+# The true value of every field the setup scan fills for fixtures/manual_app, checked by reading the fixture's files.
+# A field the scan must ask about is absent. The pair heads in fixtures/pairs/manual_app scan to the same values.
+{}

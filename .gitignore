@@ -1,0 +1,31 @@
+# Private handoff bundle. It holds workspace-specific material that must not ship in the plugin.
+/gatekeeper-handoff/
+
+# A workspace's local gatekeeper profile and setup lock. They name the workspace.
+/.gatekeeper/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+
+# Secrets and local state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Claude Code local state, including agent worktrees
+/.claude/

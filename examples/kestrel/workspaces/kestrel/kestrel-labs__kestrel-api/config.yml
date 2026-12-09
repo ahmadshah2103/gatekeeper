@@ -1,0 +1,81 @@
+version: 1
+workspace: kestrel
+repo: kestrel-labs/kestrel-api
+name: api
+pairs_with:
+  - repo: kestrel-labs/kestrel-web
+    link: same ticket id in the branch name
+base_branch:
+  default: develop
+apps:
+  api:
+    role: backend
+    adapters: [fastapi]
+    entry: app.main:app
+    build:
+      install: uv sync --frozen
+      env_files: [.env.example]
+      fill_empty: true
+      env:
+        SESSION_SECRET: ${RUN_SECRET}
+        DATABASE_URL: ${DB_URL}
+        REDIS_URL: redis://${SERVICE:redis}
+        WEB_ORIGIN: ${URL:web}
+      processes:
+        web:
+          cmd: uv run uvicorn app.main:app --host 127.0.0.1 --port ${PORT}
+          health_path: /healthz
+        worker:
+          cmd: uv run arq app.worker.Settings
+    db:
+      extensions: [pg_trgm]
+      migrate: sh ${PROFILE_DIR}/migrate.sh
+      seed:
+        strategy: command
+        command: python3 ${PROFILE_DIR}/seed/seed.py | psql -X -q -1 -v ON_ERROR_STOP=1
+    services:
+      - name: postgres
+        image: postgres:17
+      - name: redis
+        image: redis:7
+    auth:
+      kind: session_cookie
+      login:
+        path: /api/auth/login
+        body: json
+    actors:
+      roles:
+        owner: {login: owner@paid.kestrel.test}
+        admin: {login: admin@paid.kestrel.test}
+        member: {login: member@paid.kestrel.test}
+        viewer: {login: viewer@paid.kestrel.test}
+        suspended: {login: suspended@paid.kestrel.test, expect: {any: 403}}
+        other-owner: {login: owner@other.kestrel.test}
+        free-owner: {login: owner@free.kestrel.test, expect: {control: 402}}
+        free-member: {login: member@free.kestrel.test, expect: {control: 402}}
+      free_actor: free-owner
+      other_tenant: other-owner
+    gates:
+      classes:
+        auth: [get_current_user, "*current_user*"]
+        plan: ["require_plan*", "*_credits*"]
+        feature: ["*feature_enabled*"]
+        perm: ["require_permission*", "*_role*"]
+        staff: [get_staff_user, "*staff*"]
+      control:
+        path: /api/reports
+        free_actor_status: 402
+    scratch:
+      env_set: {PLAN_GATES_ENABLED: "true"}
+      env_blank: [OPENAI_API_KEY, MAIL_PROVIDER_KEY]
+ci:
+  trust_checks: [lint, typecheck, "pytest (unit)", "pytest (integration)"]
+  ignore: [deploy-staging, deploy-production]
+tools:
+  tla: on_trigger
+  gate_check: on_trigger
+  semgrep: always
+  hypothesis: on_trigger
+  schemathesis: on_trigger
+severity_profile: v2
+tracker: github-issues

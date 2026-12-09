@@ -1,0 +1,16 @@
+{
+  "name": "gatekeeper",
+  "version": "0.0.2",
+  "description": "Proof-based PR review: one real build, area reviewers, formal tools on trigger, graded findings, and a GitHub review drafted for your approval.",
+  "author": {
+    "name": "Ahmad Shah"
+  },
+  "repository": "https://github.com/ahmadshah2103/gatekeeper",
+  "license": "Apache-2.0",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "security",
+    "verification"
+  ]
+}

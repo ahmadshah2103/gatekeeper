@@ -1,0 +1,11 @@
+[project]
+name = "tidy"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["click>=8"]
+
+[project.scripts]
+tidy = "tidy.cli:main"
+
+[dependency-groups]
+dev = ["fastapi>=0.115", "pytest>=8"]

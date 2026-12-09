@@ -1,0 +1,94 @@
+{
+  "tools": {
+    "java": {
+      "kind": "archive",
+      "version": "21.0.6+7",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+      "entry": "bin/java",
+      "probe": ["-version"],
+      "platforms": {
+        "darwin-arm64": {
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.6_7.tar.gz",
+          "sha256": "9b792bbd408676483caaeb619439190abf1552fe11ab05b19c80d408e5f49c25",
+          "size": 48013864,
+          "entry": "Contents/Home/bin/java"
+        },
+        "darwin-x86_64": {
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jre_x64_mac_hotspot_21.0.6_7.tar.gz",
+          "sha256": "632f7cba1aa752ae4108eccf3abc8b7e51b75d262e11e0cb9077b847438e5549",
+          "size": 42017795,
+          "entry": "Contents/Home/bin/java"
+        },
+        "linux-x86_64": {
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jre_x64_linux_hotspot_21.0.6_7.tar.gz",
+          "sha256": "7fc9d6837da5fa1f12e0f41901fd70a73154914b8c8ecbbcad2d44176a989937",
+          "size": 51858210
+        },
+        "linux-arm64": {
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jre_aarch64_linux_hotspot_21.0.6_7.tar.gz",
+          "sha256": "f1b78f2bd6d505d5e0539261737740ad11ade3233376b4ca52e6c72fbefd2bf6",
+          "size": 50936805
+        }
+      }
+    },
+    "tla2tools": {
+      "kind": "file",
+      "version": "1.7.4",
+      "license": "MIT",
+      "entry": "tla2tools.jar",
+      "platforms": {
+        "any": {
+          "url": "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
+          "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+          "size": 2274532
+        }
+      }
+    },
+    "semgrep": {
+      "kind": "venv",
+      "version": "1.188.0",
+      "license": "LGPL-2.1-only",
+      "package": "semgrep",
+      "entry": "venv/bin/semgrep",
+      "probe": ["--version"]
+    },
+    "schemathesis": {
+      "kind": "venv",
+      "version": "4.35.2",
+      "license": "MIT",
+      "package": "schemathesis",
+      "entry": "venv/bin/st",
+      "probe": ["--version"]
+    },
+    "playwright": {
+      "kind": "npm",
+      "version": "1.64.0",
+      "license": "Apache-2.0, axe-core MPL-2.0",
+      "dir": "assets/node",
+      "entry": "node_modules"
+    },
+    "bombadil": {
+      "kind": "file",
+      "version": "0.8.1",
+      "license": "MIT",
+      "entry": "bombadil",
+      "platforms": {
+        "darwin-arm64": {
+          "url": "https://github.com/antithesishq/bombadil/releases/download/v0.8.1/bombadil-aarch64-darwin",
+          "sha256": "9ecba2e924612e403701975580e1f61b4cae1e2c1521aaa3a4d65c2ffda78d89",
+          "size": 13173424
+        },
+        "linux-x86_64": {
+          "url": "https://github.com/antithesishq/bombadil/releases/download/v0.8.1/bombadil-x86_64-linux",
+          "sha256": "5a776ff47bf7408dda3878abd13b8e7757bdf05ec3a7249fcb95b9764181023f",
+          "size": 19561672
+        },
+        "linux-arm64": {
+          "url": "https://github.com/antithesishq/bombadil/releases/download/v0.8.1/bombadil-aarch64-linux",
+          "sha256": "9290b443aa2bb179187a936974c9314dc00319b87c140d6de0f2127d5e41051c",
+          "size": 15350176
+        }
+      }
+    }
+  }
+}

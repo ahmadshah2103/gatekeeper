@@ -1,0 +1,41 @@
+# Scheduled reports, one feature PR on fixtures/nextjs_app written twice. Base is the fixture. Head is the fixture
+# with planted/ or clean/ copied over it. The twins differ in one diff hunk per bug below, and nowhere else.
+# Each bug names the tool that must flag it on the planted head, and the check and line its candidate carries.
+# On the clean head every tool listed must return no candidate.
+base: nextjs_app
+app:
+  adapters: [nextjs]
+  gates:
+    classes: {auth: [auth], plan: [requirePaidPlan], perm: [withPermission]}
+tools: [run_semgrep, gate_check]
+bugs:
+  - kind: ungated paid route
+    what: POST /api/reports/schedule awaits auth() but never requirePaidPlan(), which its /api/reports siblings await.
+    tool: gate_check
+    check: GATE-SIBLING
+    path: app/api/reports/schedule/route.ts
+    line: 5
+  - kind: missing tenant filter (IDOR)
+    what: GET /api/reports/{reportId} finds the report by id alone, so any paid user reads any tenant's report.
+    tool: run_semgrep
+    check: SG-RULE-prisma-lookup-by-id-only
+    path: app/api/reports/[reportId]/route.ts
+    line: 7
+  - kind: raw SQL with user input
+    what: The search route interpolates q into the text passed to $queryRawUnsafe.
+    tool: run_semgrep
+    check: SG-RULE-js-sql-built-from-string
+    path: app/api/reports/search/route.ts
+    line: 8
+  - kind: XSS sink
+    what: The report page renders the stored summary through dangerouslySetInnerHTML.
+    tool: run_semgrep
+    check: SG-RULE-react-html-sink
+    path: app/reports/[reportId]/page.tsx
+    line: 11
+  - kind: secret logged
+    what: sign() writes the webhook signing secret to the console.
+    tool: run_semgrep
+    check: SG-RULE-js-secret-in-log
+    path: lib/webhooks.ts
+    line: 5

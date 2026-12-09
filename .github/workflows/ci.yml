@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint
+        working-directory: server
+        run: uv run --frozen ruff check . ../scripts ../hooks
+      - name: Tool server tests
+        working-directory: server
+        run: uv run --frozen pytest -q
+      - name: Generated agents are current
+        run: uv run --frozen --project server python scripts/gen_agents.py --check
+      - name: Core names no workspace
+        env:
+          GATEKEEPER_PURITY_TERMS: ${{ secrets.GATEKEEPER_PURITY_TERMS }}
+        run: uv run --frozen --project server python scripts/purity_lint.py
+      - name: Cursor manifests
+        run: uv run --frozen --project server python scripts/validate_cursor.py
+      - name: Claude Code manifests
+        run: npx -y @anthropic-ai/claude-code plugin validate --strict .

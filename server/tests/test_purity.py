@@ -44,3 +44,33 @@ def test_sanitized_examples_are_scanned_too(tmp_path):
 	(examples / "config.yml").write_text("repo: initech/api\n")
 	out = lint(tmp_path / "repo", tmp_path / "none", GATEKEEPER_PURITY_TERMS="initech")
 	assert out.returncode == 1 and out.stdout == "examples/demo/config.yml:1: names 'initech'\n"
+
+
+def test_tests_hooks_and_scripts_are_scanned_too(tmp_path):
+	"""A fixture or hook naming a workspace leaks as surely as the core does."""
+	repo = tmp_path / "repo"
+	for rel in ("server/tests/fixtures/app/seed.sql", "hooks/guard.py", "scripts/tool.sh", "Dockerfile"):
+		(repo / rel).parent.mkdir(parents=True, exist_ok=True)
+		(repo / rel).write_text("generic\n")
+	(repo / "server" / "tests" / "fixtures" / "app" / "logo.png").write_bytes(b"\x89PNG\0initech")
+	assert lint(repo, tmp_path / "none", GATEKEEPER_PURITY_TERMS="initech").returncode == 0
+	for rel in ("server/tests/fixtures/app/seed.sql", "hooks/guard.py", "scripts/tool.sh", "Dockerfile"):
+		(repo / rel).write_text("INSERT INTO orgs VALUES ('Initech');\n")
+	out = lint(repo, tmp_path / "none", GATEKEEPER_PURITY_TERMS="initech")
+	assert out.returncode == 1
+	assert sorted(out.stdout.splitlines()) == sorted(
+		f"{rel}:1: names 'Initech'" for rel in ("Dockerfile", "hooks/guard.py", "scripts/tool.sh", "server/tests/fixtures/app/seed.sql")
+	)
+
+
+def test_in_a_git_checkout_only_tracked_files_count(tmp_path):
+	"""Local, ignored state such as a workspace's own .gatekeeper/ profile may name it; it never ships."""
+	repo = tmp_path / "repo"
+	(repo / ".gatekeeper").mkdir(parents=True)
+	(repo / ".gatekeeper" / "config.yml").write_text("name: initech\n")
+	(repo / "README.md").write_text("generic\n")
+	subprocess.run(["git", "init", "-q", str(repo)], check=True)
+	subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True)
+	assert lint(repo, tmp_path / "none", GATEKEEPER_PURITY_TERMS="initech").returncode == 0
+	subprocess.run(["git", "-C", str(repo), "add", "-f", ".gatekeeper/config.yml"], check=True)
+	assert lint(repo, tmp_path / "none", GATEKEEPER_PURITY_TERMS="initech").returncode == 1

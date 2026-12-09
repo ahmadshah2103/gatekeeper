@@ -5,18 +5,19 @@ The terms come from outside the repo, so the repo never has to name what it must
   characters, and the domains of its actor logins;
 - GATEKEEPER_PURITY_TERMS, a comma-separated list, for CI where no workspace is configured.
 
-Usage: python scripts/purity_lint.py [repo root]. Exits 1 and prints file:line for each hit.
+It scans every text file git tracks, tests, hooks and scripts included; outside a git checkout, every text file under
+the root. Usage: python scripts/purity_lint.py [repo root]. Exits 1 and prints file:line for each hit.
 """
 
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 import yaml
 
-SCANNED = ["server/gatekeeper_tools", "server/assets", "skills", "reference", "agents", "cursor/agents", "docs", "README.md", "agents.src.yml", ".claude-plugin", ".cursor-plugin", "examples"]
-SUFFIXES = {".py", ".md", ".yml", ".yaml", ".json", ".toml", ".txt", ".sh", ".mjs", ".ts"}
+SKIPPED_DIRS = {".git", "__pycache__", "node_modules", ".venv", ".pytest_cache", ".ruff_cache"}
 MIN_LEN = 5
 
 
@@ -46,12 +47,14 @@ def terms() -> set[str]:
 
 
 def files(root: Path):
-	for rel in SCANNED:
-		path = root / rel
-		if path.is_file():
+	done = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=False)
+	if done.returncode == 0 and (root / ".git").exists():
+		paths = [root / rel for rel in done.stdout.decode().split("\0") if rel]
+	else:
+		paths = [p for p in sorted(root.rglob("*")) if not SKIPPED_DIRS & set(p.relative_to(root).parts)]
+	for path in paths:
+		if path.is_file() and b"\0" not in path.read_bytes()[:8192]:
 			yield path
-		elif path.is_dir():
-			yield from (p for p in sorted(path.rglob("*")) if p.is_file() and p.suffix in SUFFIXES and not {"__pycache__", "node_modules"} & set(p.parts))
 
 
 def hits(root: Path, words: set[str]) -> list[str]:

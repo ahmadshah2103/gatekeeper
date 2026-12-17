@@ -49,7 +49,7 @@ In Cursor the commands are `/gatekeeper-setup`, `/gatekeeper` and `/gatekeeper-p
 - **Drafts one GitHub review** with inline comments. `post_review` refuses unless you approve the draft's exact hash in the app, and re-checks that the PR head has not moved.
 - **Tears everything down** when the run ends: processes, containers, databases and worktrees. Proofs, logs and the findings ledger stay in the run folder.
 
-Hooks back this up. While a run is open, its agents and run folders cannot commit, push, post to GitHub outside `post_review`, read env files, or drop databases outside the run's own prefix.
+Hooks back this up. While a run is open, its agents cannot commit, push, post to GitHub outside `post_review`, read env files, or drop databases outside the run's own prefix. Your own commands are never blocked: the hook only warns you. See [docs/security.md](docs/security.md#the-hooks).
 
 ## What it supports
 

@@ -2,17 +2,21 @@
 
 The server's own refusals are the primary control. This guard is the second line (plan §9.4). It acts only on calls
 that belong to an active run: a gatekeeper agent's calls, commands run inside a run's folder, and GitHub writes to a
-repo one of the runs reviews. Every other session on the machine goes untouched. For those calls it refuses:
+repo one of the runs reviews. Every other session on the machine goes untouched.
+
+It blocks only a gatekeeper agent, which runs on its own. Your own calls are never blocked: they go ahead with a
+warning, to you and to the model, so an unposted run never stops your work. Claude Code names the agent to hooks;
+Cursor does not, so in Cursor every rule warns. The rules:
 
 - GitHub review, comment and merge writes outside post_review: `gh pr review|comment|merge|...`, `gh issue comment`,
   any `gh api` call that writes, and GitHub MCP tools that create reviews or comments. The target repo comes from
   `-R`, a `repos/<owner>/<repo>` path, a github.com URL or a GraphQL owner and name, else from the folder's remotes.
 - `git commit` and `git push` in a run folder (a gatekeeper agent: anywhere).
 - Reading env and key files with cat, head, tail and the like, and dumping the environment.
-- `DROP DATABASE` or `dropdb` on a database outside every active run's prefix. Any session is refused a drop of an
+- `DROP DATABASE` or `dropdb` on a database outside every active run's prefix. Any session is warned before a drop of an
   active run's own database: those go through run_teardown.
 
-For a gatekeeper agent, which only Claude Code names to hooks, it also refuses:
+For a gatekeeper agent only, it also blocks:
 
 - A file write outside the agent's scope in hooks/agents.json: the run's proofs/ folder, or the whole run folder.
 - curl or wget to anything but a full http(s) URL on this machine.
@@ -248,9 +252,9 @@ def check_shell(call: Call, runs: list[Run]) -> str | None:
 
 	def drop(name: str, where: Path) -> str | None:
 		if owned(where) and not name.startswith(prefixes or ("gk_",)):
-			return f"Dropping {name} is outside every active gatekeeper run's prefix. Run DBs drop through run_teardown."
+			return f"{name} is outside every active gatekeeper run's prefix; run DBs drop through run_teardown."
 		if not owned(where) and prefixes and name.startswith(prefixes):
-			return f"{name} belongs to an active gatekeeper run. Run DBs drop through run_teardown."
+			return f"{name} belongs to an active gatekeeper run; dropping it breaks that run. run_teardown drops it cleanly."
 		return None
 
 	for match in DROP.finditer(call.value):
@@ -265,15 +269,15 @@ def check_shell(call: Call, runs: list[Run]) -> str | None:
 			hit = sorted({run.id for run in runs if run.repos & repos})
 			if owned(cwd) or hit:
 				which = f" (run {', '.join(hit)})" if hit else ""
-				return f"GitHub writes during a gatekeeper run{which} go only through post_review, which asks you first. Use /gatekeeper-post <run>."
+				return f"this writes to GitHub during a gatekeeper run{which}. A review posts through post_review, which asks you first: /gatekeeper-post <run>."
 		elif head == "git":
 			sub, where = git_sub(words, cwd)
 			if sub in ("commit", "push") and owned(where):
-				return f"git {sub} is refused in a gatekeeper run's worktrees and for its agents. Reviews never change the PR."
+				return f"git {sub} in a gatekeeper run's worktree or from its agent: reviews never change the PR."
 		elif head in READERS and any(secret_file(w) and (owned(cwd) or in_a_run(cwd / w, runs)) for w in words[1:]):
-			return "Reading env or key files is refused during a gatekeeper run. The server loads them in the child process only."
+			return "this reads an env or key file inside a gatekeeper run; its secrets can land in the transcript. The server loads them in the child process only."
 		elif head in ("printenv", "env") and owned(cwd):
-			return "Dumping the environment is refused during a gatekeeper run; it can print secrets."
+			return "this dumps the environment inside a gatekeeper run; it can print secrets."
 		elif head == "dropdb":
 			name = next((w for w in reversed(words[1:]) if not w.startswith("-")), "")
 			if reason := drop(name, cwd):
@@ -305,7 +309,7 @@ def check_mcp(call: Call, runs: list[Run]) -> str | None:
 	owner, repo = call.args.get("owner"), call.args.get("repo")
 	repos = {f"{owner}/{repo}".lower()} if owner and repo else {m.group(1).lower() for m in GH_URL.finditer(json.dumps(call.args))}
 	if call.agent or in_a_run(call.cwd, runs) or any(run.repos & repos for run in runs):
-		return "GitHub reviews, comments and merges during a gatekeeper run go only through post_review. Use /gatekeeper-post <run>."
+		return "this writes a GitHub review, comment or merge during a gatekeeper run. A review posts through post_review, which asks you first: /gatekeeper-post <run>."
 	return None
 
 
@@ -322,14 +326,22 @@ def decide(call: Call, runs: list[Run]) -> str | None:
 def main() -> int:
 	call = parse(json.loads(sys.stdin.read() or "{}"))
 	reason = decide(call, active_runs()) if call else None
-	if call and call.app == "cursor":
-		# No objection is a bare continue, never "allow": an allow could skip the person's own approval prompt.
-		answer = {"permission": "deny", "user_message": reason, "agent_message": reason} if reason else {"continue": True}
-		print(json.dumps(answer))
+	if not call or not reason:
+		if call and call.app == "cursor":
+			print(json.dumps({"continue": True}))
 		return 0
-	if reason:
-		print(f"gatekeeper guard: {reason}", file=sys.stderr)
+	block = call.agent is not None
+	message = f"gatekeeper guard {'blocked' if block else 'warning (not blocked)'}: {reason}"
+	if call.app == "cursor":
+		# A warning is a continue with messages, never "allow": an allow could skip the person's own approval prompt.
+		answer = {"permission": "deny"} if block else {"continue": True}
+		print(json.dumps({**answer, "user_message": message, "agent_message": message}))
+		return 0
+	if block:
+		print(message, file=sys.stderr)
 		return 2
+	# No permissionDecision: the person's own permission flow runs as it would without the hook.
+	print(json.dumps({"systemMessage": message, "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": message}}))
 	return 0
 
 

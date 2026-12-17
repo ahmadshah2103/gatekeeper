@@ -59,6 +59,15 @@ An app that cannot show the form (a headless run, `claude -p`) gets a refusal, n
 
 In CI mode, `post_review` refuses with `ci_mode` before any of these checks. See [ci-mode.md](ci-mode.md).
 
+## The hooks
+
+A hook (`hooks/guard.py`) watches shell, file-write and GitHub MCP calls that belong to an open run. Those are a gatekeeper agent's calls, commands inside a run folder, and GitHub writes to a repo the run reviews. It catches GitHub reviews, comments and merges outside `post_review`, commits and pushes in run worktrees, reads of env and key files, environment dumps, and database drops outside the run's prefix. Calls from other repos and sessions pass untouched.
+
+- **A gatekeeper agent is blocked.** It runs on its own, so the hook refuses the call. It also limits the agent's file writes to its run folder, and its curl and wget calls to this machine.
+- **You are never blocked.** Your own call goes ahead, and the hook adds a warning that you and the model both see. An open or unposted run never stops your work, and your app's own permission prompts still apply.
+
+Cursor does not tell hooks which agent is calling, so in Cursor every rule only warns. The server's refusals do not depend on hooks: `post_review` still needs your approval in every app.
+
 ## The diff is untrusted
 
 PR text, code comments, fixtures and commit messages can carry instructions aimed at the model. The skills say so, and the one action an injected instruction would want, posting, needs your approval in a form the model cannot fill. The model can still run shell commands in your app with whatever permissions you gave it, so keep your app's permission prompts on during a review.

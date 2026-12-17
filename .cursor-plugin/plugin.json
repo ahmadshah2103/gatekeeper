@@ -1,7 +1,7 @@
 {
   "name": "gatekeeper",
   "displayName": "Gatekeeper",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Proof-based PR review: one real build, area reviewers, formal tools on trigger, graded findings, and a GitHub review drafted for your approval.",
   "author": {
     "name": "Ahmad Shah"
